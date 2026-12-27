@@ -8,6 +8,10 @@ A phone-first public transport accessibility simulator for metropolitan Lisbon a
 
 > **Scheduled services only.** Coverage is incomplete. Grey points mean the model found no qualifying journey using the included services. Check operator information before travelling.
 
+[Privacy](https://last-train-home-pt.vercel.app/privacy.html) · [Privacidade](https://last-train-home-pt.vercel.app/privacidade.html) · [Controller checklist](docs/privacy-operations.md)
+
+Journeys are calculated on the device. Choose a starting point manually or allow a single location lookup. Open **Privacy** to clear a journey or download and remove the public offline files. Use the private contact in the notice for personal requests.
+
 ## Event venues
 
 Use **Event venues** or **Recintos** to choose from ten starting points per region. The departure search recognises alternative names and festivals, including NOS Alive and Primavera Sound. The routing engine adds an approximate straight-line walk from the venue reference point to the nearest sampled pedestrian node. Check the actual exit and allow extra time to leave the crowd. Map coordinates draw on OpenStreetMap via OpenFreeMap.
@@ -70,6 +74,6 @@ The [MIT licence](LICENSE) covers original code only. Operator data remains subj
 
 ## Updates
 
-The [refresh workflow](.github/workflows/refresh.yml) checks the source feeds every six hours and rebuilds the pedestrian network on a weekly cache cycle. A failed validation leaves the existing published files in place. The hosted app checks for a newer pair of region files through same-origin Vercel rewrites. Each pair is checked against its SHA-256 manifest. The bundled snapshot is a fallback if a pair fails verification. The local preview uses the bundled data directly. An expired service mask never repeats into a future day.
+The [refresh workflow](.github/workflows/refresh.yml) checks the source feeds every six hours and rebuilds the pedestrian network on a weekly cache cycle. A failed validation leaves the existing published files in place. The hosted app checks for a newer pair of region files through a same-origin [update function](api/current.js) that requests only fixed public files. Each pair is checked against its SHA-256 manifest. The bundled snapshot is a fallback if a pair fails verification. The local preview uses the bundled data directly. An expired service mask never repeats into a future day.
 
 The GitHub mark is supplied by [Simple Icons](https://simpleicons.org/) and remains a trademark of GitHub.
