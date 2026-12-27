@@ -15,6 +15,9 @@ self.addEventListener("install", (event) =>
           "/leaflet.js",
           "/leaflet.css",
           "/mark.svg",
+          "/github.svg",
+          "/icon192.png",
+          "/icon512.png",
           "/ibm-plex-sans-latin-400-normal.woff2",
           "/ibm-plex-sans-latin-600-normal.woff2",
         ]),
@@ -33,7 +36,7 @@ self.addEventListener("fetch", (event) => {
       const c = await caches.open(cache);
       try {
         const r = await fetch(event.request);
-        if (r.ok) await c.put(event.request, r.clone());
+        if (r.ok) await c.put(event.request, r.clone()).catch(() => {});
         return r;
       } catch {
         return (

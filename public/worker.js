@@ -115,11 +115,16 @@ self.onmessage = async ({ data }) => {
       if (!times.includes(range[1])) times.unshift(range[1]);
       const final = new Int32Array(c.length).fill(-1),
         cuts = [];
-      let latest = null;
+      let latest = null,
+        processed = 0;
       for (let t of times) {
         let r = net.run(opt, t, null, !!dest && !latest);
-        if (dest && !latest && r.journey(dest))
+        if (dest && !latest && r.journey(dest)) {
           latest = { t, route: r.journey(dest) };
+          send({ early: latest });
+        }
+        if (++processed % 8 === 0 && !latest)
+          send({ progress: Math.round((100 * processed) / times.length) });
         let groups = {};
         for (let i = 0; i < c.length; i++)
           if (final[i] < 0 && r.arr[i] < 1e8) {

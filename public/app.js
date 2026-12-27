@@ -409,7 +409,8 @@ function setTime(v, manual = false) {
   if (v < start || v > start + 21600)
     start = Math.max(0, Math.min(79200, Math.floor(v / 3600 - 3) * 3600));
   $("time").value = clock(time);
-  $("read").textContent = clock(time);
+  $("read").textContent = clock(time) + (time % 60 ? ":" + pad(time % 60) : "");
+  $("read").style.fontSize = time % 60 ? "28px" : "";
   $("slider").value = (time - start) / 60;
   $("stick").style.left = (time - start) / 216 + "%";
   $("ticks").innerHTML = Array.from(
@@ -636,7 +637,9 @@ function render(r) {
       "Rede parcial · Horários planeados",
     ) +
     " (" +
-    Object.values(info.meta).filter((m) => (m >>> opt.day) & 1).length +
+    Object.values(info.meta).filter(
+      (m) => (m >>> (opt.day + Number(time >= 86400))) & 1,
+    ).length +
     ")";
   if (playing) timer = setTimeout(advance, 420);
 }
@@ -696,7 +699,7 @@ function showCuts(d) {
       t("Show journey", "Mostrar percurso"),
       () => {
         dlg.close();
-        setTime(Math.floor(at / 60) * 60);
+        setTime(at);
         sheetTo(1);
         fit();
       },
@@ -727,7 +730,7 @@ function showCuts(d) {
       () => {
         dlg.close();
         highlight = x.t;
-        setTime(Math.floor(x.t / 60) * 60);
+        setTime(x.t);
       },
       "≈ " + fmt(x.pop) + " " + t("residents", "residentes"),
       box,
@@ -942,7 +945,9 @@ function exportMenu() {
         s: opt.origin.s,
         date: info.dates[opt.day],
         t: time,
-        v: info.hash.cp.slice(0, 10),
+        v: Object.values(info.hash)
+          .map((x) => x.slice(0, 8))
+          .join("."),
       });
       opts.forEach(([k]) => hash.set(k, opt[k]));
       const url = location.origin + "/#" + hash;
@@ -1067,11 +1072,12 @@ function settings() {
   });
 }
 function statusPage() {
+  const day = opt.day + Number(time >= 86400);
   if (!info) return;
   modal(
     t("Data and method", "Dados e método"),
     "<b>" +
-      ymd(info.dates[opt.day]) +
+      ymd(info.dates[day]) +
       " · Europe/Lisbon</b><p>" +
       t(
         "Published schedules only. Check the operator before travelling. Strikes, delays, capacity and cancellations are not included.",
@@ -1084,7 +1090,7 @@ function statusPage() {
             "<p>" +
             companies[k] +
             " · " +
-            ((m >>> opt.day) & 1
+            ((m >>> day) & 1
               ? t("scheduled", "previsto")
               : t("unavailable", "indisponível")) +
             "<small>GTFS " +
@@ -1140,7 +1146,10 @@ function handle({ data: d }) {
     const supplied =
       param.has("s") &&
       info.s[+param.get("s")] &&
-      param.get("v") === info.hash.cp.slice(0, 10);
+      param.get("v") ===
+        Object.values(info.hash)
+          .map((x) => x.slice(0, 8))
+          .join(".");
     opt.origin = {
       s: supplied
         ? +param.get("s")
@@ -1180,6 +1189,19 @@ function handle({ data: d }) {
     return;
   }
   if (d.job !== job) return;
+  if (d.progress != null && $("rows"))
+    $("rows").textContent = loading + " " + d.progress + "%";
+  if (d.early && $("rows"))
+    $("rows").innerHTML =
+      "<h3>" +
+      esc(title(opt.dest)) +
+      " · " +
+      stamp(d.early.t) +
+      "</h3>" +
+      journey(d.early.route) +
+      "<small>" +
+      loading +
+      "</small>";
   if (d.summary) render(d.summary);
   if (d.series) chart(d.series);
   if (d.cuts) showCuts(d);

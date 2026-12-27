@@ -697,3 +697,35 @@ p {
     flex-wrap: wrap;
   }
 }
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.foot a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  width: 44px;
+}
+@media (max-width: 380px) {
+  header strong {
+    font-size: 17px;
+  }
+  header {
+    padding-inline: 10px;
+  }
+  #places button {
+    font-size: 14px;
+  }
+  #cal {
+    font-size: 12px;
+  }
+  #key {
+    gap: 6px;
+    font-size: 10px;
+  }
+  #read {
+    font-size: 30px;
+  }
+}
