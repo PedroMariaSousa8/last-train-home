@@ -1,0 +1,12 @@
+{
+  "cm": "https://api.carrismetropolitana.pt/gtfs",
+  "carris": "https://gateway.carris.pt/gateway/gtfs/api/v2.8/GTFS",
+  "metro": "https://www.metrolisboa.pt/google_transit/googleTransit.zip",
+  "tcb": "https://backend.tcbarreiro.pt/download-gtfs",
+  "ferry": "https://api.transtejo.pt/files/GTFS.zip",
+  "fert": "https://www.fertagus.pt/GTFSTMLzip/Fertagus_GTFS.zip",
+  "mts": "https://mts.pt/imt/MTS-20240129.zip",
+  "cp": "https://publico.cp.pt/gtfs/gtfs.zip",
+  "stcp": "https://dadosabertos.cm-porto.pt/dataset/71490e40-9e19-11f1-84ed-6abdb6d5cf34/resource/cbf5d1b1-4b8d-408c-9429-39ce96d57bb2/download/gtfs_feed.zip",
+  "mdp": "https://dadosabertos.cm-porto.pt/dataset/713a680c-9e19-11f1-84ed-6abdb6d5cf34/resource/ed724df6-2dda-467c-a6d5-cb027426d82c/download/horarios_gtfs_mdp_07_09_2026.zip"
+}

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Last Train Home | Lisboa & Porto</title>
+    <meta
+      name="description"
+      content="Explore public transport after dark in Lisbon and Porto. Compare departure times, see last connections and test timetable changes."
+    />
+    <meta name="theme-color" content="#fcfbf7" />
+    <link rel="icon" href="/mark.svg" />
+    <link rel="manifest" href="/app.webmanifest" />
+    <link rel="apple-touch-icon" href="/icon192.png" />
+    <link rel="stylesheet" href="/leaflet.css" />
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/leaflet.js"></script>
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <img src="mark.svg" alt="" width="31" height="31" /><strong
+        >Last Train Home</strong
+      ><select id="region" aria-label="Region">
+        <option value="0">Lisboa</option>
+        <option value="1">Porto</option></select
+      ><button id="settings"></button>
+    </header>
+    <main id="map" aria-label="Map"></main>
+    <div id="tools">
+      <button id="plus">+</button><button id="minus">−</button
+      ><button id="reset"></button><button id="locate"></button>
+    </div>
+    <button id="partial"></button>
+    <div id="key"></div>
+    <button id="credit">© OpenStreetMap · OpenFreeMap · GISCO</button>
+    <aside id="panel">
+      <button id="grip" aria-label="Expand"><i></i></button>
+      <div id="inside">
+        <section id="places">
+          <button id="origin"></button><button id="dest"></button>
+        </section>
+        <section id="clock">
+          <div class="row">
+            <label id="timewrap"
+              ><input id="time" type="time" required /><b id="read"></b
+            ></label>
+            <div class="right">
+              <button id="now"></button
+              ><label id="cal"
+                ><span></span><input id="date" type="date"
+              /></label>
+            </div>
+          </div>
+          <div id="chart">
+            <svg viewBox="0 0 360 52" preserveAspectRatio="none"></svg>
+            <div id="stick"></div>
+            <input id="slider" type="range" min="0" max="360" step="1" />
+          </div>
+          <div id="ticks"></div>
+          <div id="buttons">
+            <button id="back">−5 min</button><button id="play"></button
+            ><button id="next">+5 min</button>
+          </div>
+        </section>
+        <section id="result" aria-live="polite"></section>
+        <div id="journey"></div>
+        <nav id="actions"></nav>
+        <button id="status"></button>
+      </div>
+    </aside>
+    <div id="toast" role="status"></div>
+    <dialog id="dialog">
+      <div id="dhead"><strong></strong><button id="close">×</button></div>
+      <article></article>
+    </dialog>
+  </body>
+</html>
