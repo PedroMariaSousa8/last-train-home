@@ -15,6 +15,7 @@ self.addEventListener("install", (event) =>
           "/leaflet.js",
           "/leaflet.css",
           "/mark.svg",
+          "/network.json",
           "/github.svg",
           "/icon192.png",
           "/icon512.png",

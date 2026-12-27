@@ -2,12 +2,47 @@ import { network } from "./engine.js";
 const pause = () => new Promise((r) => setTimeout(r, 0));
 let net,
   seq = 0;
-async function load(path) {
+async function load(path, hash) {
   const r = await fetch(path);
   if (!r.ok) throw Error(path);
+  const bytes = await r.arrayBuffer();
+  if (hash) {
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    const hex = Array.from(new Uint8Array(digest), (x) =>
+      x.toString(16).padStart(2, "0"),
+    ).join("");
+    if (hex !== hash) throw Error("Network version mismatch");
+  }
   return new Response(
-    r.body.pipeThrough(new DecompressionStream("gzip")),
+    new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip")),
   ).json();
+}
+async function regionalNetwork(region) {
+  const files = ["s", "a"].map((k) => region + "." + k);
+  // A refresh never mixes a new walking index with an old timetable.
+  const read = async (prefix, manifest) =>
+    network(
+      ...(await Promise.all(files.map((f) => load(prefix + f, manifest?.[f])))),
+    );
+  const bundled = await fetch("network.json")
+    .then((r) => r.json())
+    .catch(() => null);
+  if (bundled && location.hostname.endsWith("vercel.app")) {
+    try {
+      const latest = await fetch("/current/network.json", {
+        signal: AbortSignal.timeout(1600),
+      }).then((r) => r.json());
+      if (
+        files.every((f) => /^[a-f0-9]{64}$/.test(latest[f])) &&
+        files.some((f) => latest[f] !== bundled[f])
+      ) {
+        return await read("/current/", latest);
+      }
+    } catch {
+      /* Cold starts and offline sessions can still use the packaged network. */
+    }
+  }
+  return read("", bundled);
 }
 self.onmessage = async ({ data }) => {
   const { region, opt, time, job, edit, task, range } = data;
@@ -17,9 +52,7 @@ self.onmessage = async ({ data }) => {
     };
   try {
     if (region != null) {
-      net = network(
-        ...(await Promise.all(["s", "a"].map((k) => load(region + "." + k)))),
-      );
+      net = await regionalNetwork(region);
       send({ info: net.info });
       return;
     }

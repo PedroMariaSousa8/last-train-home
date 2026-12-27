@@ -63,3 +63,9 @@ Use a clean Python 3.12 environment, Node 22, a C++17 compiler and several GB of
 The [MIT licence](LICENSE) covers original code only. Operator data remains subject to each publisher's terms. Raw GTFS archives are excluded. Review reuse rights before further distribution. Sources include the [TML catalogue](https://go.tmlmobilidade.pt/hub/docs/coverage) and [Porto Open Data](https://dadosabertos.cm-porto.pt/pt_PT/dataset/horarios-paragens-e-rotas-stcp).
 
 [Eurostat Census grid 2021 V3](https://ec.europa.eu/eurostat/web/gisco/geodata/population-distribution/population-grids). © EuroGeographics for the administrative boundaries, [GISCO](https://ec.europa.eu/eurostat/web/gisco/geodata/administrative-units), non-commercial use. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL, via [Geofabrik](https://download.geofabrik.de/europe/portugal.html), [OpenFreeMap](https://openfreemap.org/) and OpenMapTiles. See the [Leaflet licence](public/leaflet-license.txt) and [IBM Plex licence](public/font-license.txt).
+
+## Updates
+
+The [refresh workflow](.github/workflows/refresh.yml) checks the source feeds every six hours and rebuilds the pedestrian network on a weekly cache cycle. A failed validation leaves the existing published files in place. The hosted app checks for a newer pair of region files through same-origin Vercel rewrites. Each pair is checked against its SHA-256 manifest. The bundled snapshot is a fallback if a pair fails verification. The local preview uses the bundled data directly. An expired service mask never repeats into a future day.
+
+The GitHub mark is supplied by [Simple Icons](https://simpleicons.org/) and remains a trademark of GitHub.

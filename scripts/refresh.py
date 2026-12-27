@@ -70,3 +70,4 @@ for i in [0,1]:
         if (base/f'{i}.{k}').exists():
             Path(f'public/{i}.{suffix}').write_bytes(gzip.compress((base/f'{i}.{k}').read_bytes(),compresslevel=6,mtime=0))
 run('node','--test')
+run(sys.executable,'scripts/manifest.py')

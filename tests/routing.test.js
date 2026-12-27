@@ -97,3 +97,15 @@ for (let j of [0, 1])
       assert.equal(route.legs[0].trip.code, j ? "15761" : "19103");
     }
   });
+test("regional checksums match the published pairs", async () => {
+  const { createHash } = await import("node:crypto");
+  const manifest = JSON.parse(readFileSync("public/network.json"));
+  assert.equal(Object.keys(manifest).length, 6);
+  for (const [name, hash] of Object.entries(manifest))
+    assert.equal(
+      createHash("sha256")
+        .update(readFileSync("public/" + name))
+        .digest("hex"),
+      hash,
+    );
+});
