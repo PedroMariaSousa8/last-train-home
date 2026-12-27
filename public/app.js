@@ -1,10 +1,14 @@
+import { enableOffline, offlineEnabled, removeDownloads } from "./storage.js";
 import { venues, venueOrigin } from "./venues.js";
 import { map, base, geometry, paint, markers } from "./map.js";
 const $ = (id) => document.getElementById(id),
   dlg = $("dialog"),
   body = dlg.querySelector("article"),
   mobile = matchMedia("(max-width:740px)");
-const pt = (localStorage.lang || navigator.language).startsWith("pt"),
+const preferred = new URLSearchParams(location.hash.slice(1)).get("lang");
+const pt = (
+    preferred === "pt" || preferred === "en" ? preferred : navigator.language
+  ).startsWith("pt"),
   t = (en, por) => (pt ? por : en),
   locale = pt ? "pt-PT" : "en-GB";
 document.documentElement.lang = locale;
@@ -227,19 +231,180 @@ $("grip").onkeydown = (e) => {
 };
 $("region").value = reg;
 $("region").onchange = () => {
-  param.clear?.();
-  location.replace(location.pathname + "#r=" + $("region").value);
-  location.reload();
+  newSession($("region").value);
 };
 $("plus").onclick = () => map.zoomIn();
 $("minus").onclick = () => map.zoomOut();
 action("reset", t("Reset view", "Repor mapa"), reset);
-action("locate", t("Use my location", "Usar localização"), () =>
-  navigator.geolocation?.getCurrentPosition(
-    (p) => selectPoint(p.coords.longitude, p.coords.latitude, "origin"),
-    () => say(t("Location unavailable", "Localização indisponível")),
-  ),
+const privacyPath = t("/privacy.html", "/privacidade.html");
+const privacyTitle = t(
+  "Privacy and offline data",
+  "Privacidade e dados offline",
 );
+const policyLink =
+  '<a href="' +
+  privacyPath +
+  '" rel="noopener noreferrer" target="_blank">' +
+  t("Privacy notice", "Aviso de privacidade") +
+  "</a>";
+$("privacy").href = privacyPath;
+$("privacy").textContent = t("Privacy", "Privacidade");
+$("privacy").onclick = (e) => {
+  if (!e.metaKey && !e.ctrlKey && !e.shiftKey) {
+    e.preventDefault();
+    privacyChoices();
+  }
+};
+$("close").ariaLabel = t("Close", "Fechar");
+let requestNumber = 0,
+  changingStorage = false;
+function newSession(region = reg, lang = pt ? "pt" : "en") {
+  requestNumber++;
+  stop();
+  clearTimeout(waiting);
+  worker?.terminate();
+  history.replaceState(null, "", "/#r=" + region + "&lang=" + lang);
+  location.reload();
+}
+function locationChoice() {
+  if (!info) return say(t("Wait for the map to load.", "Aguarde pelo mapa."));
+  modal(
+    t("Use your location once?", "Usar a localização uma vez?"),
+    "<p>" +
+      t(
+        "With your consent, your browser will give this page your position to find a nearby departure point. The app keeps only the matched point in this tab and sends no coordinates to our servers.",
+        "Com o seu consentimento, o navegador comunica a sua posição a esta página para encontrar um ponto de partida próximo. A aplicação mantém apenas o ponto escolhido neste separador e não envia coordenadas para os nossos servidores.",
+      ) +
+      "</p><p>" +
+      t(
+        "Your device may use a location provider. Clear the journey in Privacy at any time. If you are under 13 in Portugal, or below the local age of digital consent, choose manually.",
+        "O dispositivo pode usar um serviço de localização. Pode limpar o percurso em Privacidade a qualquer momento. Se tem menos de 13 anos em Portugal ou ainda não atingiu a idade de consentimento digital no seu país, escolha manualmente.",
+      ) +
+      "</p>" +
+      policyLink +
+      '<div class="choices"><button id="manual">' +
+      t("Choose manually", "Escolher manualmente") +
+      '</button><button id="allowOnce">' +
+      t("Use location once", "Usar uma vez") +
+      '</button></div><p role="status" id="locationStatus"></p>',
+  );
+  $("manual").onclick = () => {
+    requestNumber++;
+    search("origin");
+  };
+  $("allowOnce").onclick = () => {
+    const number = ++requestNumber;
+    const node = $("locationStatus");
+    const valid = () =>
+      number === requestNumber && dlg.open && node.isConnected;
+    const unavailable = () => {
+      if (!valid()) return;
+      node.textContent = t(
+        "Location unavailable. Choose a stop, venue or map point.",
+        "Localização indisponível. Escolha uma paragem, recinto ou ponto no mapa.",
+      );
+      $("allowOnce").disabled = false;
+    };
+    if (!navigator.geolocation) return unavailable();
+    $("allowOnce").disabled = true;
+    node.textContent = t(
+      "Waiting for your device…",
+      "A aguardar o dispositivo…",
+    );
+    try {
+      navigator.geolocation.getCurrentPosition(
+        (p) => {
+          if (!valid()) return;
+          dlg.close();
+          selectPoint(p.coords.longitude, p.coords.latitude, "origin", true);
+        },
+        unavailable,
+        { maximumAge: 0, enableHighAccuracy: false, timeout: 12000 },
+      );
+    } catch {
+      unavailable();
+    }
+  };
+}
+function privacyChoices() {
+  modal(
+    privacyTitle,
+    "<p>" +
+      t(
+        "Search and journey calculations stay in this tab. The host receives technical requests, including your IP address and the selected region. We use no advertising or analytics trackers.",
+        "As pesquisas e os cálculos de percursos ficam neste separador. O alojamento recebe pedidos técnicos, incluindo o endereço IP e a região escolhida. Não usamos rastreadores de publicidade ou de análise.",
+      ) +
+      "</p>" +
+      policyLink +
+      "<h3>" +
+      t("Your journey", "O seu percurso") +
+      "</h3><p>" +
+      t(
+        "Clear the selected points and any shared journey in the current address. To revoke device permission, open the browser’s site settings.",
+        "Limpe os pontos selecionados e o percurso partilhado no endereço atual. Para retirar a permissão de localização, abra as definições do site no navegador.",
+      ) +
+      '</p><button class="item" id="forget">' +
+      t("Clear journey", "Limpar percurso") +
+      "</button>" +
+      "<h3>" +
+      t("Offline maps", "Mapas offline") +
+      "</h3><p>" +
+      t(
+        "You can save the app, maps and timetables for both regions on this device (about 10 MB). The public copy stays until removed or cleared by the browser. The online map works without it.",
+        "Pode guardar a aplicação, os mapas e os horários das duas regiões neste dispositivo (cerca de 10 MB). A cópia pública fica guardada até ser removida por si ou pelo navegador. O mapa online funciona sem a cópia.",
+      ) +
+      "</p>" +
+      '<button class="item" id="offlineAction" disabled></button><p id="storageStatus" role="status"></p>',
+  );
+  $("forget").onclick = () => newSession();
+  const button = $("offlineAction"),
+    status = $("storageStatus");
+  const update = async () => {
+    if (!button.isConnected) return;
+    button.disabled = true;
+    try {
+      const on = await offlineEnabled();
+      button.textContent = on
+        ? t("Remove offline data", "Remover dados offline")
+        : t("Download for offline use", "Descarregar para uso offline");
+      button.disabled =
+        changingStorage ||
+        !("serviceWorker" in navigator) ||
+        !("caches" in window);
+      button.onclick = async () => {
+        if (changingStorage) return;
+        changingStorage = true;
+        button.disabled = true;
+        status.textContent = on
+          ? t("Removing…", "A remover…")
+          : t("Downloading…", "A descarregar…");
+        try {
+          if (on) await removeDownloads();
+          else await enableOffline();
+          status.textContent = on
+            ? t("Offline copy removed.", "Cópia offline removida.")
+            : t("Ready for offline use.", "Disponível offline.");
+        } catch {
+          status.textContent = t(
+            "Could not change offline data. Check your connection and site storage settings.",
+            "Não foi possível alterar os dados offline. Verifique a ligação e as definições de armazenamento.",
+          );
+        } finally {
+          changingStorage = false;
+          if (button.isConnected) await update();
+          else if ($("offlineAction")) privacyChoices();
+        }
+      };
+    } catch {
+      button.textContent = t(
+        "Offline storage unavailable",
+        "Armazenamento offline indisponível",
+      );
+    }
+  };
+  update();
+}
+action("locate", t("Use my location", "Usar localização"), locationChoice);
 action("settings", t("Settings", "Definições"), settings);
 $("slider").ariaLabel = $("time").ariaLabel = t(
   "Departure time",
@@ -286,7 +451,7 @@ function choose(k, o) {
   }
   query();
 }
-function selectPoint(x, y, k) {
+function selectPoint(x, y, k, device = false) {
   if (!info) return;
   let min = Infinity,
     idx,
@@ -310,7 +475,7 @@ function selectPoint(x, y, k) {
     );
     return;
   }
-  choose(k, { [field]: idx });
+  choose(k, { [field]: idx, device });
   say(
     t("Matched to a network point", "Ponto da rede mais próximo") +
       " · " +
@@ -325,7 +490,7 @@ function search(k) {
     k === "origin"
       ? t("Leave from", "Partir de")
       : t("Get home to", "Chegar a"),
-    '<input type="search" id="search" placeholder="' +
+    '<input type="search" autocorrect="off" autocomplete="off" spellcheck="false" id="search" placeholder="' +
       (k === "origin"
         ? t(
             "Search venues, festivals or stops",
@@ -957,7 +1122,7 @@ function areas() {
       fmt(summary.stops) +
       " " +
       t("reachable stops", "paragens acessíveis") +
-      '</h3><input id="filter" type="search" placeholder="' +
+      '</h3><input id="filter" type="search" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="' +
       t("Filter stops", "Filtrar paragens") +
       '"><div id="matches"></div>',
   );
@@ -991,12 +1156,12 @@ function exportMenu() {
     names.share,
     "<p>" +
       t(
-        "Links include a public departure stop and settings. Destinations and manual changes stay private.",
-        "A ligação inclui a paragem de partida e definições. O destino e as alterações ficam privados.",
+        "Links include a public departure stop, date, time and journey settings. Links are unavailable for device locations. Files include the time and simulated results. Sharing them can reveal where you started.",
+        "A ligação inclui uma paragem pública, data, hora e definições. Não pode criar uma ligação com a localização do dispositivo. Os ficheiros incluem a hora e os resultados simulados. A partilha pode revelar o ponto de partida.",
       ) +
       "</p>",
   );
-  if (opt.origin.s != null)
+  if (opt.origin.s != null && !opt.origin.device)
     item(t("Copy baseline link", "Copiar ligação original"), async () => {
       let hash = new URLSearchParams({
         r: reg,
@@ -1123,10 +1288,10 @@ function settings() {
     dlg.close();
     query();
   };
+  item(privacyTitle, privacyChoices);
   item(t("Data and method", "Dados e método"), statusPage);
   item(pt ? "English" : "Português", () => {
-    localStorage.lang = pt ? "en" : "pt";
-    location.reload();
+    newSession(reg, pt ? "en" : "pt");
   });
 }
 function statusPage() {
@@ -1243,7 +1408,14 @@ function handle({ data: d }) {
     setTime(
       supplied ? Math.min(100800, Math.max(0, +param.get("t") || 0)) : time,
     );
-    if (supplied) fit();
+    if (supplied) {
+      fit();
+      history.replaceState(
+        null,
+        "",
+        "/#r=" + reg + "&lang=" + (pt ? "pt" : "en"),
+      );
+    }
     return;
   }
   if (d.job !== job) return;
@@ -1331,7 +1503,8 @@ fetch(reg + ".m")
     }
   })
   .catch(() => say(t("Basemap unavailable", "Mapa indisponível")));
-if ("serviceWorker" in navigator)
-  navigator.serviceWorker
-    .register("/sw.js")
-    .catch(() => console.warn("Offline storage unavailable"));
+
+// Do not resurrect a previous itinerary from the browser back/forward cache.
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) newSession();
+});

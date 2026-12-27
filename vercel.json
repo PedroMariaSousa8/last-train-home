@@ -15,7 +15,23 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'"
+          "value": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'; worker-src 'self'; frame-src 'none'; script-src 'self'"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "geolocation=(self), camera=(), microphone=(), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=(), browsing-topics=()"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-DNS-Prefetch-Control",
+          "value": "off"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin"
         }
       ]
     }
@@ -23,31 +39,32 @@
   "rewrites": [
     {
       "source": "/current/network.json",
-      "destination": "https://raw.githubusercontent.com/PedroMariaSousa8/last-train-home/main/public/network.json"
+      "destination": "/api/current?asset=network.json"
     },
     {
       "source": "/current/0.a",
-      "destination": "https://raw.githubusercontent.com/PedroMariaSousa8/last-train-home/main/public/0.a"
+      "destination": "/api/current?asset=0.a"
     },
     {
       "source": "/current/0.m",
-      "destination": "https://raw.githubusercontent.com/PedroMariaSousa8/last-train-home/main/public/0.m"
+      "destination": "/api/current?asset=0.m"
     },
     {
       "source": "/current/0.s",
-      "destination": "https://raw.githubusercontent.com/PedroMariaSousa8/last-train-home/main/public/0.s"
+      "destination": "/api/current?asset=0.s"
     },
     {
       "source": "/current/1.a",
-      "destination": "https://raw.githubusercontent.com/PedroMariaSousa8/last-train-home/main/public/1.a"
+      "destination": "/api/current?asset=1.a"
     },
     {
       "source": "/current/1.m",
-      "destination": "https://raw.githubusercontent.com/PedroMariaSousa8/last-train-home/main/public/1.m"
+      "destination": "/api/current?asset=1.m"
     },
     {
       "source": "/current/1.s",
-      "destination": "https://raw.githubusercontent.com/PedroMariaSousa8/last-train-home/main/public/1.s"
+      "destination": "/api/current?asset=1.s"
     }
-  ]
+  ],
+  "regions": ["cdg1"]
 }

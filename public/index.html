@@ -34,7 +34,11 @@
       <button id="plus">+</button><button id="minus">−</button
       ><button id="reset"></button><button id="locate"></button>
     </div>
-    <button id="venues"></button><button id="partial"></button>
+    <div id="shortcuts">
+      <button id="venues"></button
+      ><a id="privacy" href="/privacy.html">Privacy</a>
+    </div>
+    <button id="partial"></button>
     <div id="key"></div>
     <button id="credit">© OpenStreetMap · OpenFreeMap · GISCO</button>
     <aside id="panel">
@@ -80,8 +84,10 @@
       </div>
     </aside>
     <div id="toast" role="status"></div>
-    <dialog id="dialog">
-      <div id="dhead"><strong></strong><button id="close">×</button></div>
+    <dialog id="dialog" aria-labelledby="modalHeading">
+      <div id="dhead">
+        <strong id="modalHeading"></strong><button id="close">×</button>
+      </div>
       <article></article>
     </dialog>
   </body>
