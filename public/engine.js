@@ -50,7 +50,7 @@ export function network({ s, p, dates, hash }, { c, w, n }) {
         if (a[j] < 0) add(-1 - a[j], a[j + 1]);
     } else if (o.c != null) {
       const a = access[o.c];
-      for (let j = 0; j < a.length; j += 2) add(a[j], a[j + 1]);
+      for (let j = 0; j < a.length; j += 2) add(a[j], a[j + 1] + (o.gap || 0));
     }
     return m;
   }

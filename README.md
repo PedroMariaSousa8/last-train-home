@@ -8,6 +8,10 @@ A phone-first public transport accessibility simulator for metropolitan Lisbon a
 
 > **Scheduled services only.** Coverage is incomplete. Grey points mean the model found no qualifying journey using the included services. Check operator information before travelling.
 
+## Event venues
+
+Use **Event venues** or **Recintos** to choose from ten starting points per region. The departure search recognises alternative names and festivals, including NOS Alive and Primavera Sound. The routing engine adds an approximate straight-line walk from the venue reference point to the nearest sampled pedestrian node. Check the actual exit and allow extra time to leave the crowd. Map coordinates draw on OpenStreetMap via OpenFreeMap.
+
 ## Explore the network
 
 | Tool | What it calculates |

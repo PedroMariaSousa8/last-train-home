@@ -1,3 +1,4 @@
+import { venues, venueOrigin } from "./venues.js";
 import { map, base, geometry, paint, markers } from "./map.js";
 const $ = (id) => document.getElementById(id),
   dlg = $("dialog"),
@@ -8,6 +9,7 @@ const pt = (localStorage.lang || navigator.language).startsWith("pt"),
   locale = pt ? "pt-PT" : "en-GB";
 document.documentElement.lang = locale;
 const paths = {
+  ticket: "M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM15 5v2m0 4v2m0 4v2",
   reset: "M4 10V4m0 6h6M5 9a8 8 0 1 1 0 7",
   locate:
     "M12 2v4m0 12v4M2 12h4m12 0h4M5 12a7 7 0 1 0 14 0 7 7 0 1 0-14 0M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
@@ -155,6 +157,7 @@ function item(text, fn, small = "", host = body) {
   return b;
 }
 function position(o) {
+  if (o.venue) return [o.lon, o.lat];
   if (o.s != null) return info.s[o.s].slice(1, 3);
   return info.c[o.c].slice(0, 2);
 }
@@ -164,9 +167,11 @@ const nice = (s) =>
     .replace("Sao ", "São ")
     .replace("Alcantara", "Alcântara");
 const title = (o) =>
-  o.s != null
-    ? nice(info.s[o.s][0])
-    : info.n[info.c[o.c][3]] + " · " + t("map", "mapa");
+  o.venue
+    ? o.venue
+    : o.s != null
+      ? nice(info.s[o.s][0])
+      : info.n[info.c[o.c][3]] + " · " + t("map", "mapa");
 const sheet = () => (mobile.matches ? $("panel").offsetHeight : 0);
 function reset() {
   map.invalidateSize();
@@ -242,6 +247,9 @@ $("slider").ariaLabel = $("time").ariaLabel = t(
 );
 $("date").ariaLabel = t("Service date", "Data");
 $("now").textContent = t("Now", "Agora");
+const venueLabel = t("Event venues", "Recintos");
+$("venues").innerHTML = icon("ticket") + venueLabel;
+$("venues").onclick = () => search("origin");
 $("origin").onclick = () => search("origin");
 $("dest").onclick = () => search("dest");
 function places() {
@@ -266,6 +274,7 @@ function choose(k, o) {
   dlg.close();
   pick = "";
   opt[k] = o;
+  highlight = null;
   edit = null;
   places();
   if (mobile.matches) sheetTo(k === "dest" && o ? 2 : 1);
@@ -317,7 +326,12 @@ function search(k) {
       ? t("Leave from", "Partir de")
       : t("Get home to", "Chegar a"),
     '<input type="search" id="search" placeholder="' +
-      t("Search stops or stations", "Pesquisar paragens e estações") +
+      (k === "origin"
+        ? t(
+            "Search venues, festivals or stops",
+            "Pesquisar recintos, festivais ou paragens",
+          )
+        : t("Search stops or stations", "Pesquisar paragens e estações")) +
       '">',
   );
   item(t("Choose on the map", "Escolher no mapa"), () => {
@@ -339,6 +353,44 @@ function search(k) {
   const load = () => {
     const q = norm($("search").value);
     list.innerHTML = "";
+    const matches =
+      k === "origin"
+        ? venues[reg].filter(([name, area, , , alias]) =>
+            norm([name, area, alias].join(" ")).includes(q),
+          )
+        : [];
+    if (matches.length) {
+      const label = document.createElement("h3");
+      label.textContent = t("Concerts and events", "Concertos e eventos");
+      list.append(label);
+      for (const v of matches) {
+        item(
+          v[0],
+          () => {
+            const origin = venueOrigin(v, info.c);
+            if (!origin) {
+              dlg.close();
+              say(
+                t(
+                  "No nearby path. Choose an exit on the map.",
+                  "Sem percurso próximo. Escolha uma saída no mapa.",
+                ),
+              );
+              return;
+            }
+            choose(k, origin);
+            say(
+              t(
+                "Approximate starting point. Allow time to exit.",
+                "Partida aproximada. Reserve tempo para sair do recinto.",
+              ),
+            );
+          },
+          v[1],
+          list,
+        );
+      }
+    }
     let hits = info.s
       .map((s, i) => [i, norm(s[0]).indexOf(q)])
       .filter((x) => x[1] >= 0)
@@ -370,6 +422,11 @@ function search(k) {
         .map((f) => [info.s.findIndex((s) => norm(s[0]).includes(f))])
         .filter(([i]) => i >= 0);
     }
+    if (matches.length && hits.length) {
+      const h = document.createElement("h3");
+      h.textContent = t("Stops and stations", "Paragens e estações");
+      list.append(h);
+    }
     for (const [i] of hits.slice(0, 60)) {
       let s = info.s[i];
       item(
@@ -379,7 +436,7 @@ function search(k) {
         list,
       );
     }
-    if (!hits.length)
+    if (!hits.length && !matches.length)
       list.textContent = t(
         "No stop found. Choose on the map.",
         "Sem resultados. Escolha no mapa.",
@@ -387,7 +444,8 @@ function search(k) {
   };
   $("search").oninput = load;
   load();
-  $("search").focus();
+  if (mobile.matches && k === "origin") $("close").focus();
+  else $("search").focus();
 }
 function setTime(v, manual = false) {
   if (!info) return;

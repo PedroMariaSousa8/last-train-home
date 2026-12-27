@@ -7,6 +7,7 @@ self.addEventListener("install", (event) =>
         c.addAll([
           "/",
           "/app.js",
+          "/venues.js",
           "/map.js",
           "/engine.js",
           "/worker.js",

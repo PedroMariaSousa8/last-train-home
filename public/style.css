@@ -729,3 +729,34 @@ p {
     font-size: 30px;
   }
 }
+#venues {
+  position: fixed;
+  left: calc(var(--width) + 18px);
+  top: 20px;
+  z-index: 2;
+  min-height: 44px;
+  background: var(--paper);
+  border-radius: 5px;
+  padding: 0 14px;
+  box-shadow: 0 1px 6px #18344425;
+  font-size: 14px;
+}
+#venues svg {
+  color: var(--blue);
+}
+@media (max-width: 740px) {
+  #venues {
+    left: 11px;
+    top: calc(var(--top) + 12px);
+    min-height: 40px;
+    font-size: 13px;
+    padding: 0 11px;
+  }
+  #partial {
+    top: calc(var(--top) + 59px);
+  }
+  .expanded #venues,
+  .expanded #partial {
+    display: none;
+  }
+}
