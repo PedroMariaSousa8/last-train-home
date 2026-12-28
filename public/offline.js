@@ -8,6 +8,8 @@ const files = new Set([
   "/camera.js",
   "/venues.js",
   "/map.js",
+  "/render.js",
+  "/render-worker.js",
   "/engine.js",
   "/worker.js",
   "/style.css",

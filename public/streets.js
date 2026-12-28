@@ -210,5 +210,5 @@ export function parseStreets(buffer) {
       }
     ctx.restore();
   }
-  return { count, lookup, draw, label, visible };
+  return { buffer, count, lookup, draw, label, visible };
 }

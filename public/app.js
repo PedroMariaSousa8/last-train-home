@@ -1649,14 +1649,8 @@ worker.onerror = () =>
   );
 worker.postMessage({ region: reg });
 dataset([reg + ".m"])
-  .then((bytes) => unpack(bytes).json())
-  .then((data) => {
-    base(data, reg);
-    if (info) {
-      geometry(info);
-      if (summary) paint(summary.mask, layer);
-    }
-  })
+  .then((bytes) => unpack(bytes).arrayBuffer())
+  .then(base)
   .catch(() => say(t("Basemap unavailable", "Mapa indisponível")));
 
 // Do not resurrect a previous itinerary from the browser back/forward cache.
