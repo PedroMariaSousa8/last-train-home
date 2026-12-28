@@ -2,7 +2,7 @@
 
 **[Open the map](https://last-train-home-pt.vercel.app/)**  ·  [Transport data](sources.json)  ·  [Routing engine](public/engine.js)  ·  [Tests](tests/routing.test.js)
 
-A phone-first public transport accessibility simulator for metropolitan Lisbon and Porto. Pick a station or a point on the map, move the clock, then test how a change to one departure would affect the people who could get home.
+A phone-first public transport accessibility simulator for metropolitan Lisbon and Porto. Pick a street, venue, station or point on the map, move the clock, then test how a change to one departure would affect the people who could get home.
 
 <p align="center"><img src="docs/lisboa.png" width="23%" alt="Lisbon on a phone"> <img src="docs/porto.png" width="74%" alt="Porto in a desktop browser"></p>
 
@@ -27,14 +27,18 @@ Use **Event venues** or **Recintos** to choose from ten starting points per regi
 | Event finish times | Residential coverage every five minutes after allowing for venue exit |
 | Export | Municipal totals as CSV, reachable network points as GeoJSON and shareable public-stop links |
 
-## Coverage at launch
+## Street detail and local buses
 
-| Region | Included | Outside this release |
+Zoom to neighbourhood level to see streets and closer for names, paths, steps and service roads. Both search fields accept street names, with parish and municipality to distinguish duplicates. The map uses an approximate street point from a mapped segment in that parish. Check the pin on long streets. House numbers and door-to-door pedestrian routing are outside the model.
+
+| Region | Integrated bus networks | Other included services |
 | --- | --- | --- |
-| Lisboa | CP Urbanos, Carris, Carris Metropolitana, Fertagus, MTS | Metro de Lisboa, MobiCascais, Transtejo Soflusa, TCB |
-| Porto | CP Urbanos, STCP | Metro do Porto, UNIR |
+| Lisboa | Carris, Carris Metropolitana, MobiCascais, TCB Barreiro | CP Urbanos, Fertagus, MTS |
+| Porto | STCP, UNIR | CP Urbanos |
 
-The initial build uses schedules retrieved on 27 December 2026. STCP supplied dates through 1 January 2027. The date selector covers 30 days, but individual operators can expire earlier. Check **Settings / Data and method** for the selected date and feed hashes. Metro do Porto's retrieved calendar ended in October. Some TCB dates were available, but this release excludes that feed.
+For 28 December 2026 the added feeds contain 45 MobiCascais, 17 TCB and 282 UNIR line names with trips scheduled that day. Both TCB and UNIR provide data through 31 December in this snapshot. STCP runs through 1 January. Availability varies by date. Check **Settings / Data and method** before travelling. Metro de Lisboa, Transtejo Soflusa and Metro do Porto remain outside this build.
+
+The street packs contain 257,245 Lisbon-area and 298,729 Porto-area OpenStreetMap ways, including unnamed ways, paths and road segments around the region boundaries. They provide 38,727 and 32,147 searchable name and parish combinations respectively. Map coverage depends on OpenStreetMap. Labels are spaced to avoid collisions. The browser retrieves the whole regional detail layer on demand so the server receives no street query or individual tile coordinates.
 
 ## Run locally
 
@@ -63,6 +67,7 @@ Use a clean Python 3.12 environment, Node 22, a C++17 compiler and several GB of
 | [timetable.py](scripts/timetable.py) | Calendar expansion and trip pattern compilation |
 | [streets.py](scripts/streets.py) and [paths.cpp](scripts/paths.cpp) | Pedestrian network and bounded shortest paths |
 | [access.py](scripts/access.py) | Grid allocation and stop-to-cell links |
+| [detail.py](scripts/detail.py) | Street geometry, regional packs and place index |
 | [cartography.py](scripts/cartography.py) | Regional vector basemap |
 | [worker.js](public/worker.js) | Scenarios, timeline, last departures and coverage |
 
@@ -70,10 +75,14 @@ Use a clean Python 3.12 environment, Node 22, a C++17 compiler and several GB of
 
 The [MIT licence](LICENSE) covers original code only. Operator data remains subject to each publisher's terms. Raw GTFS archives are excluded. Review reuse rights before further distribution. Sources include the [TML catalogue](https://go.tmlmobilidade.pt/hub/docs/coverage) and [Porto Open Data](https://dadosabertos.cm-porto.pt/pt_PT/dataset/horarios-paragens-e-rotas-stcp).
 
+Local bus timetables are derived from [Cascais Próxima](https://dadosabertos.cascais.pt/dataset/gtfs-mobicascais), [TCB](https://backend.tcbarreiro.pt/download-gtfs) and [UNIR](https://www.unirmobilidade.pt/). UNIR uses the [brute maps conversion](https://github.com/bquelhas/brutemaps-data/tree/main/gtfs/unir) of TMP plans via [TML GO Hub](https://go.tmlmobilidade.pt/hub/api/v1/53JAZ/plans), with supplemental AMP data as documented there. The conversion is unofficial. This application derives service masks, groups trips and adds pedestrian connections. See [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 [Eurostat Census grid 2021 V3](https://ec.europa.eu/eurostat/web/gisco/geodata/population-distribution/population-grids). © EuroGeographics for the administrative boundaries, [GISCO](https://ec.europa.eu/eurostat/web/gisco/geodata/administrative-units), non-commercial use. © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL, via [Geofabrik](https://download.geofabrik.de/europe/portugal.html), [OpenFreeMap](https://openfreemap.org/) and OpenMapTiles. See the [Leaflet licence](public/leaflet-license.txt) and [IBM Plex licence](public/font-license.txt).
 
 ## Updates
 
-The [refresh workflow](.github/workflows/refresh.yml) checks the source feeds every six hours and rebuilds the pedestrian network on a weekly cache cycle. A failed validation leaves the existing published files in place. The hosted app checks for a newer pair of region files through a same-origin [update function](api/current.js) that requests only fixed public files. Each pair is checked against its SHA-256 manifest. The bundled snapshot is a fallback if a pair fails verification. The local preview uses the bundled data directly. An expired service mask never repeats into a future day.
+The [refresh workflow](.github/workflows/refresh.yml) is scheduled every six hours. It requests all integrated feeds, including the three local additions. The weekly geography cache cycle rebuilds pedestrian links, street search, detailed geometry and the overview. Source publishers control when new plans become available. An expired service mask never repeats into a future day.
+
+The compiler generates the checksum manifest before running the test suite. Only a passing run can publish. On load the hosted app checks the same-origin [update function](api/current.js) for a newer release. The timetable and walking index are validated together, as are all three parts of each street layer. A failed check falls back to bundled files. Offline users can refresh the saved public files under **Privacy → Update offline maps and timetables**. Reload to use the new release.
 
 The GitHub mark is supplied by [Simple Icons](https://simpleicons.org/) and remains a trademark of GitHub.

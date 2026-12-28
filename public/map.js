@@ -3,7 +3,13 @@ export const map = L.map("map", {
   attributionControl: false,
   zoomSnap: 0.25,
   minZoom: 9,
-  maxZoom: 15,
+  maxZoom: 19,
+  scrollWheelZoom: false,
+  doubleClickZoom: false,
+  inertia: true,
+  inertiaDeceleration: 2600,
+  inertiaMaxSpeed: 2200,
+  bounceAtZoomLimits: false,
   zoomAnimation: false,
   preferCanvas: true,
 });
@@ -14,6 +20,12 @@ const canvas = L.DomUtil.create(
   ),
   ctx = canvas.getContext("2d");
 canvas.style.pointerEvents = "none";
+canvas.style.transformOrigin = "0 0";
+let frame, detail;
+export function showStreets(data) {
+  detail = data;
+  draw();
+}
 let layers = {},
   labels = [],
   cells = [],
@@ -74,24 +86,31 @@ export function paint(v, m = "reach", f, h) {
   hi = h;
   draw();
 }
-function draw() {
+function draw(moving = false) {
   if (!map._loaded) return;
+  const quick = moving === true;
   const size = map.getSize(),
     D = Math.min(2, window.devicePixelRatio),
     z = map.getZoom(),
     scale = 2 ** z;
-  const pt = map.containerPointToLayerPoint([0, 0]),
-    offset = map.getPixelOrigin().add(pt);
-  const x = offset.x,
-    y = offset.y,
-    W = size.x,
-    H = size.y;
-  L.DomUtil.setPosition(canvas, pt);
-  canvas.width = W * D;
-  canvas.height = H * D;
-  canvas.style.width = W + "px";
-  canvas.style.height = H + "px";
-  ctx.scale(D, D);
+  const pad = Math.min(180, Math.round(Math.max(size.x, size.y) * 0.18));
+  const pt = map.containerPointToLayerPoint([-pad, -pad]);
+  const { x, y } = map.getPixelOrigin().add(pt),
+    W = size.x + 2 * pad,
+    H = size.y + 2 * pad;
+  frame = { x, y, W, H, z };
+  L.DomUtil.setTransform(canvas, pt, 1);
+  if (
+    canvas.width !== Math.floor(W * D) ||
+    canvas.height !== Math.floor(H * D)
+  ) {
+    canvas.width = W * D;
+    canvas.height = H * D;
+    canvas.style.width = W + "px";
+    canvas.style.height = H + "px";
+  }
+  ctx.setTransform(D, 0, 0, D, 0, 0);
+  let roads;
   ctx.fillStyle = "#f1efe9";
   ctx.fillRect(0, 0, W, H);
   for (const [k, col, w] of [
@@ -102,6 +121,7 @@ function draw() {
     ["w", "#bad6df"],
     ["r", "#929999", 0.8],
   ]) {
+    if (detail && z >= (quick ? 14 : 13) && (k === "s" || k === "m")) continue;
     ctx.fillStyle = ctx.strokeStyle = col;
     ctx.lineWidth = w || 1;
     ctx.beginPath();
@@ -120,7 +140,8 @@ function draw() {
     if (w) ctx.stroke();
     else ctx.fill();
   }
-  const radius = Math.min(14, Math.max(1.05, scale * 0.00085));
+  if (detail && z >= (quick ? 14 : 13)) roads = detail.draw(ctx, z, x, y, W, H);
+  const radius = Math.min(10, Math.max(1.05, scale * 0.00085));
   const colors = [
     "#2553c8",
     "#e38721",
@@ -159,7 +180,7 @@ function draw() {
   }
   for (let i of [4, 7, 6, 5, 0, 1, 2, 3]) {
     ctx.fillStyle = colors[i];
-    ctx.globalAlpha = i === 4 ? 0.29 : 0.78;
+    ctx.globalAlpha = i === 4 ? 0.29 : z >= 15 ? 0.6 : 0.78;
     ctx.beginPath();
     let r = i === 4 ? radius * 0.46 : radius;
     for (let j = 0; j < groups[i].length; j += 2) {
@@ -217,6 +238,7 @@ function draw() {
     ctx.strokeText(name, u, v);
     ctx.fillText(name, u, v);
   }
+  if (roads && !quick) detail.label(ctx, roads, z, x, y, W, H, boxes);
 }
 export function markers(points, nodes) {
   pins.forEach((p) => p.remove());
@@ -248,5 +270,26 @@ export function markers(points, nodes) {
       interactive: false,
     }).addTo(map);
 }
+// Move a padded frame on the compositor between full vector redraws.
+map.on("move", () => {
+  if (!frame) return;
+  const scale = 2 ** (map.getZoom() - frame.z),
+    origin = map.getPixelOrigin();
+  const corner = L.point(
+    frame.x * scale - origin.x,
+    frame.y * scale - origin.y,
+  );
+  const size = map.getSize(),
+    pos = map.layerPointToContainerPoint(corner);
+  if (
+    pos.x > 0 ||
+    pos.y > 0 ||
+    pos.x + frame.W * scale < size.x ||
+    pos.y + frame.H * scale < size.y ||
+    scale > 2.25
+  )
+    draw(true);
+  else L.DomUtil.setTransform(canvas, corner, scale);
+});
 map.on("moveend resize", draw);
 document.fonts.ready.then(draw);

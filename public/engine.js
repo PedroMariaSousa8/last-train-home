@@ -161,6 +161,21 @@ export function network({ s, p, dates, hash }, { c, w, n }) {
     function journey(dest) {
       if (!dest) return null;
       let [i, walk] = dest.s != null ? [dest.s, 0] : from[dest.c] || [];
+      if (dest.gap) {
+        // The fastest stop at the sample may leave too little walking allowance.
+        let earliest = Infinity;
+        i = undefined;
+        const a = access[dest.c];
+        for (let j = 0; j < a.length; j += 2) {
+          const d = a[j + 1] + dest.gap,
+            at = best[a[j]] + secs(d);
+          if (d <= opt.walk && at <= end && at < earliest) {
+            earliest = at;
+            i = a[j];
+            walk = d;
+          }
+        }
+      }
       if (!path?.[i]) return null;
       let legs = [];
       for (let link = path[i]; link; link = link.prev) {

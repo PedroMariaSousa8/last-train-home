@@ -13,6 +13,13 @@ def read(k):
   if name+'.txt' in z.namelist():yield from csv.DictReader(io.TextIOWrapper(z.open(name+'.txt'),encoding='utf-8-sig'))
  if 'frequencies.txt' in z.namelist():raise ValueError('Frequency feed requires expansion')
  masks=defaultdict(int)
+ # A weekday rule can extend beyond the publisher's validated plan window.
+ feed=next(rows('feed_info'),{})
+ start_day=feed.get('feed_start_date') or dates[0]
+ end_day=feed.get('feed_end_date') or dates[-1]
+ if k in ('mobi','unir','tcb') and not feed.get('feed_end_date'):
+  raise ValueError(f'{k} needs a published validity window')
+ window=sum(1<<i for i,d in enumerate(dates) if start_day<=d<=end_day)
  for row in rows('calendar'):
   for i,d in enumerate(dates):
    if row['start_date']<=d<=row['end_date'] and row['monday tuesday wednesday thursday friday saturday sunday'.split()[(start.weekday()+i)%7]]=='1':masks[row['service_id']]|=1<<i
@@ -21,6 +28,8 @@ def read(k):
   bit=1<<dates.index(row['date'])
   if row['exception_type']=='1':masks[row['service_id']]|=bit
   else:masks[row['service_id']]&=~bit
+ if k in ('mobi','unir','tcb'):
+  for key in masks:masks[key]&=window
  routes={r['route_id']:r['route_short_name'] for r in rows('routes') if k!='cp' or r['route_short_name']=='U'}
  stops={r['stop_id']:[r['stop_name'].strip(),round(float(r['stop_lon']),6),round(float(r['stop_lat']),6),k] for r in rows('stops') if r['stop_lat'] and r['stop_lon']}
  trips={r['trip_id']:(routes[r['route_id']],masks[r['service_id']],r.get('trip_short_name') or '') for r in rows('trips') if r['route_id'] in routes and masks[r['service_id']]}
@@ -40,7 +49,7 @@ def read(k):
   if len(seq)<2:return
   line,mask,code=trips[last]
   for j,reg in enumerate(regions):
-   if k=='stcp' and j==0 or k not in ('cp','stcp') and j==1:continue
+   if k!='cp' and j!=int(k in ('stcp','unir')):continue
    def inside(s):
     _,x,y,_=stops[s[0]]
     return (-9.56<x<-8.43 and 38.36<y<39.05) if j==0 else (-8.83<x<-8 and 40.72<y<41.52)
@@ -62,7 +71,7 @@ def read(k):
    seq.append((sid,seconds(arr),seconds(dep),b))
  if last:save()
 regions=[dict(ids={},s=[],p=defaultdict(list),hash={}) for i in range(2)]
-for k in 'cp fert mts stcp carris cm'.split():
+for k in 'cp fert mts stcp mobi tcb unir carris cm'.split():
  read(k)
  for j,r in enumerate(regions):
   data=dict(s=r['s'],hash=r['hash'],dates=dates,p=[[l,a,sorted(b)] for (l,a),b in r['p'].items()])

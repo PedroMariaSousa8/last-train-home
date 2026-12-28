@@ -100,7 +100,7 @@ for (let j of [0, 1])
 test("regional checksums match the published pairs", async () => {
   const { createHash } = await import("node:crypto");
   const manifest = JSON.parse(readFileSync("public/network.json"));
-  assert.equal(Object.keys(manifest).length, 6);
+  assert.equal(Object.keys(manifest).length, 12);
   for (const [name, hash] of Object.entries(manifest))
     assert.equal(
       createHash("sha256")

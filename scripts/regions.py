@@ -1,0 +1,3 @@
+"""GISCO municipality codes, ordered to match the browser data."""
+codes=['1105 1106 1107 1109 1110 1111 1114 1115 1116 1502 1503 1504 1506 1507 1508 1510 1511 1512','0104 0107 0109 0113 0116 0119 1304 1306 1308 1310 1312 1313 1314 1315 1316 1317 1318']
+names=['Cascais|Lisboa|Loures|Mafra|Oeiras|Sintra|Vila Franca de Xira|Amadora|Odivelas|Alcochete|Almada|Barreiro|Moita|Montijo|Palmela|Seixal|Sesimbra|Setúbal','Arouca|Espinho|Santa Maria da Feira|Oliveira de Azeméis|São João da Madeira|Vale de Cambra|Gondomar|Maia|Matosinhos|Paredes|Porto|Póvoa de Varzim|Santo Tirso|Valongo|Vila do Conde|Vila Nova de Gaia|Trofa']

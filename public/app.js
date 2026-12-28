@@ -1,6 +1,9 @@
 import { enableOffline, offlineEnabled, removeDownloads } from "./storage.js";
 import { venues, venueOrigin } from "./venues.js";
-import { map, base, geometry, paint, markers } from "./map.js";
+import { camera } from "./camera.js";
+import { streetMap } from "./streets.js";
+import { dataset, unpack, updateOffline } from "./dataset.js";
+import { map, base, geometry, paint, markers, showStreets } from "./map.js";
 const $ = (id) => document.getElementById(id),
   dlg = $("dialog"),
   body = dlg.querySelector("article"),
@@ -48,6 +51,9 @@ const companies = {
   fert: "Fertagus",
   mts: "Metro Sul do Tejo",
   stcp: "STCP",
+  mobi: "MobiCascais",
+  tcb: "TCB Barreiro",
+  unir: "UNIR",
 };
 const pad = (n) => String(n).padStart(2, "0"),
   clock = (s) =>
@@ -177,6 +183,35 @@ const title = (o) =>
       ? nice(info.s[o.s][0])
       : info.n[info.c[o.c][3]] + " · " + t("map", "mapa");
 const sheet = () => (mobile.matches ? $("panel").offsetHeight : 0);
+const view = camera(map, sheet);
+let streets,
+  loadingStreets,
+  streetError = false;
+function detail() {
+  if (!loadingStreets) {
+    streetError = false;
+    loadingStreets = streetMap(reg)
+      .then((data) => {
+        streets = data;
+        showStreets(data);
+      })
+      .catch(() => {
+        streetError = true;
+        loadingStreets = null;
+        say(
+          t(
+            "Street detail unavailable. Zoom again to retry.",
+            "Ruas indisponíveis. Volte a ampliar para tentar novamente.",
+          ),
+        );
+      })
+      .finally(() => $("search")?.oninput?.());
+  }
+  return loadingStreets;
+}
+map.on("zoomend", () => {
+  if (map.getZoom() >= 13) detail();
+});
 function reset() {
   map.invalidateSize();
   const center = reg ? [41.163, -8.613] : [38.741, -9.173];
@@ -185,20 +220,19 @@ function reset() {
     : Math.min(11.5, Math.max(10.25, Math.log2(map.getSize().x / 800) + 11));
   const p = map.project(center, z);
   p.y += sheet() / 2;
-  map.setView(map.unproject(p, z), z, { animate: false });
+  view.go(map.unproject(p, z), z);
 }
 function fit() {
   let p = [opt.origin, opt.dest]
     .filter(Boolean)
     .map((o) => position(o).reverse());
-  map.fitBounds(p, {
+  view.bounds(p, {
     paddingTopLeft: [32, 64],
     paddingBottomRight: [50, Math.min(sheet() + 35, map.getSize().y - 90)],
-    maxZoom: p.length === 1 ? 12 : 13,
-    animate: false,
+    maxZoom: p.length === 1 ? (opt.origin.street ? 16.5 : 15) : 16,
   });
 }
-function sheetTo(n) {
+function sheetTo(n, shift = true) {
   document.body.classList.toggle("expanded", n === 2);
   const before = sheet();
   snap = n;
@@ -207,8 +241,7 @@ function sheetTo(n) {
     n === 2 ? "calc(88dvh - var(--top))" : n === 0 ? "79px" : "",
   );
   const after = sheet();
-  if (map._loaded && mobile.matches)
-    map.panBy([0, (after - before) / 2], { animate: false });
+  if (shift && map._loaded && mobile.matches) view.slide((after - before) / 2);
   $("inside").scrollTop = 0;
 }
 let drag;
@@ -233,8 +266,8 @@ $("region").value = reg;
 $("region").onchange = () => {
   newSession($("region").value);
 };
-$("plus").onclick = () => map.zoomIn();
-$("minus").onclick = () => map.zoomOut();
+$("plus").onclick = () => view.zoom(1);
+$("minus").onclick = () => view.zoom(-1);
 action("reset", t("Reset view", "Repor mapa"), reset);
 const privacyPath = t("/privacy.html", "/privacidade.html");
 const privacyTitle = t(
@@ -350,11 +383,11 @@ function privacyChoices() {
       t("Offline maps", "Mapas offline") +
       "</h3><p>" +
       t(
-        "You can save the app, maps and timetables for both regions on this device (about 10 MB). The public copy stays until removed or cleared by the browser. The online map works without it.",
-        "Pode guardar a aplicação, os mapas e os horários das duas regiões neste dispositivo (cerca de 10 MB). A cópia pública fica guardada até ser removida por si ou pelo navegador. O mapa online funciona sem a cópia.",
+        "You can save the app, maps and timetables for both regions on this device (24 MB, plus changes saved when updating). The public copy stays until removed or cleared by the browser. The online map works without it.",
+        "Pode guardar a aplicação, os mapas e os horários das duas regiões neste dispositivo (24 MB, mais as alterações guardadas ao atualizar). A cópia pública fica guardada até ser removida por si ou pelo navegador. O mapa online funciona sem a cópia.",
       ) +
       "</p>" +
-      '<button class="item" id="offlineAction" disabled></button><p id="storageStatus" role="status"></p>',
+      '<button class="item" id="offlineAction" disabled></button><button class="item" id="renew" hidden></button><p id="storageStatus" role="status"></p>',
   );
   $("forget").onclick = () => newSession();
   const button = $("offlineAction"),
@@ -364,6 +397,37 @@ function privacyChoices() {
     button.disabled = true;
     try {
       const on = await offlineEnabled();
+      const renew = $("renew");
+      if (!button.isConnected) return;
+      renew.style.display = on ? "flex" : "none";
+      renew.hidden = !on;
+      renew.textContent = t(
+        "Update offline maps and timetables",
+        "Atualizar mapas e horários offline",
+      );
+      renew.disabled = changingStorage;
+      renew.onclick = async () => {
+        if (changingStorage) return;
+        changingStorage = true;
+        renew.disabled = button.disabled = true;
+        status.textContent = t("Updating…", "A atualizar…");
+        try {
+          await updateOffline();
+          status.textContent = t(
+            "Offline files updated. Reload to use them.",
+            "Ficheiros offline atualizados. Recarregue para os usar.",
+          );
+        } catch {
+          status.textContent = t(
+            "Update failed. Check your connection.",
+            "Falha na atualização. Verifique a ligação.",
+          );
+        } finally {
+          changingStorage = false;
+          if (button.isConnected) await update();
+          else if ($("offlineAction")) privacyChoices();
+        }
+      };
       button.textContent = on
         ? t("Remove offline data", "Remover dados offline")
         : t("Download for offline use", "Descarregar para uso offline");
@@ -380,7 +444,18 @@ function privacyChoices() {
           : t("Downloading…", "A descarregar…");
         try {
           if (on) await removeDownloads();
-          else await enableOffline();
+          else {
+            await enableOffline();
+            try {
+              await updateOffline();
+            } catch {
+              status.textContent = t(
+                "Saved the bundled copy. Retry the update to get newer data.",
+                "Cópia incluída guardada. Tente atualizar novamente para obter dados recentes.",
+              );
+              return;
+            }
+          }
           status.textContent = on
             ? t("Offline copy removed.", "Cópia offline removida.")
             : t("Ready for offline use.", "Disponível offline.");
@@ -442,13 +517,8 @@ function choose(k, o) {
   highlight = null;
   edit = null;
   places();
-  if (mobile.matches) sheetTo(k === "dest" && o ? 2 : 1);
-  if (snap !== 2) fit();
-  else {
-    sheetTo(1);
-    fit();
-    sheetTo(2);
-  }
+  if (mobile.matches) sheetTo(1, false);
+  fit();
   query();
 }
 function selectPoint(x, y, k, device = false) {
@@ -483,20 +553,26 @@ function selectPoint(x, y, k, device = false) {
       " m",
   );
 }
-map.on("click", (e) => selectPoint(e.latlng.lng, e.latlng.lat, pick || "dest"));
+let tap;
+map.on("click", (e) => {
+  clearTimeout(tap);
+  tap = setTimeout(
+    () => selectPoint(e.latlng.lng, e.latlng.lat, pick || "dest"),
+    280,
+  );
+});
+map.on("dblclick dragstart zoomstart", () => clearTimeout(tap));
 function search(k) {
   if (!info) return;
+  streetError = false;
   modal(
     k === "origin"
       ? t("Leave from", "Partir de")
       : t("Get home to", "Chegar a"),
     '<input type="search" autocorrect="off" autocomplete="off" spellcheck="false" id="search" placeholder="' +
       (k === "origin"
-        ? t(
-            "Search venues, festivals or stops",
-            "Pesquisar recintos, festivais ou paragens",
-          )
-        : t("Search stops or stations", "Pesquisar paragens e estações")) +
+        ? t("Venue, street or stop", "Recinto, rua ou paragem")
+        : t("Street, stop or station", "Rua, paragem ou estação")) +
       '">',
   );
   item(t("Choose on the map", "Escolher no mapa"), () => {
@@ -515,6 +591,7 @@ function search(k) {
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .trim();
+  let limit = 10;
   const load = () => {
     const q = norm($("search").value);
     list.innerHTML = "";
@@ -556,8 +633,65 @@ function search(k) {
         );
       }
     }
+    const streetHits = streets?.lookup(q, limit + 1, map.getCenter()) || [];
+    if (q.length >= 2 && !streets && !streetError) detail();
+    if (streetHits.length || (q.length >= 2 && !streets)) {
+      const heading = document.createElement("h3");
+      heading.textContent = streets
+        ? t("Streets", "Ruas")
+        : streetError
+          ? t("Streets unavailable", "Ruas indisponíveis")
+          : t("Loading streets…", "A carregar ruas…");
+      list.append(heading);
+      for (const row of streetHits.slice(0, limit)) {
+        item(
+          row.name,
+          () => {
+            const point = venueOrigin(
+              [row.name, row.area, row.lon, row.lat],
+              info.c,
+            );
+            if (!point) {
+              dlg.close();
+              sheetTo(0, false);
+              const center = map.project([row.lat, row.lon], 17);
+              center.y += sheet() / 2;
+              view.go(map.unproject(center, 17), 17);
+              say(
+                t(
+                  "No nearby walking sample. Pick a stop on the map.",
+                  "Sem ponto pedonal próximo. Escolha uma paragem no mapa.",
+                ),
+              );
+              return;
+            }
+            choose(k, { ...point, street: true });
+            say(
+              t(
+                "Approximate street point · " +
+                  point.gap +
+                  " m to walking network",
+                "Ponto aproximado · " + point.gap + " m até à rede pedonal",
+              ),
+            );
+          },
+          row.area,
+          list,
+        );
+      }
+      if (streetHits.length > limit)
+        item(
+          t("More streets", "Mais ruas"),
+          () => {
+            limit += 30;
+            load();
+          },
+          "",
+          list,
+        );
+    }
     let hits = info.s
-      .map((s, i) => [i, norm(s[0]).indexOf(q)])
+      .map((s, i) => [i, norm(s[0] + " " + companies[s[3]]).indexOf(q)])
       .filter((x) => x[1] >= 0)
       .sort((a, b) => a[1] - b[1]);
     if (!q) {
@@ -587,7 +721,7 @@ function search(k) {
         .map((f) => [info.s.findIndex((s) => norm(s[0]).includes(f))])
         .filter(([i]) => i >= 0);
     }
-    if (matches.length && hits.length) {
+    if ((matches.length || streetHits.length || q.length >= 2) && hits.length) {
       const h = document.createElement("h3");
       h.textContent = t("Stops and stations", "Paragens e estações");
       list.append(h);
@@ -601,13 +735,21 @@ function search(k) {
         list,
       );
     }
-    if (!hits.length && !matches.length)
+    if (
+      !hits.length &&
+      !matches.length &&
+      !streetHits.length &&
+      (streets || q.length < 2)
+    )
       list.textContent = t(
         "No stop found. Choose on the map.",
         "Sem resultados. Escolha no mapa.",
       );
   };
-  $("search").oninput = load;
+  $("search").oninput = () => {
+    limit = 10;
+    load();
+  };
   load();
   if (mobile.matches && k === "origin") $("close").focus();
   else $("search").focus();
@@ -1112,8 +1254,8 @@ function areas() {
     item(v + " · ≈ " + approx(pop[i]), () => {
       let a = info.c.filter((x) => x[3] === i).map((x) => [x[1], x[0]]);
       dlg.close();
-      sheetTo(0);
-      map.fitBounds(a, { paddingBottomRight: [12, sheet() + 12] });
+      sheetTo(0, false);
+      view.bounds(a, { paddingBottomRight: [12, sheet() + 12] });
     }),
   );
   body.insertAdjacentHTML(
@@ -1329,8 +1471,23 @@ function statusPage() {
       t("Missing", "Sem dados") +
       "</b><p>" +
       (reg
-        ? "Metro do Porto, UNIR"
-        : "Metro de Lisboa, MobiCascais, Transtejo Soflusa, TCB") +
+        ? ["Metro do Porto", ...(!info.meta.unir ? ["UNIR"] : [])]
+        : [
+            "Metro de Lisboa",
+            "Transtejo Soflusa",
+            ...["mobi", "tcb"]
+              .filter((k) => !info.meta[k])
+              .map((k) => companies[k]),
+          ]
+      ).join(", ") +
+      "</p><p>" +
+      t(
+        "Schedules are checked every six hours and streets weekly. Reload to check for a new release. Street searches use an approximate point per parish.",
+        "Verificamos os horários a cada seis horas e as ruas semanalmente. Recarregue para verificar se há atualizações. A pesquisa usa um ponto aproximado por rua e freguesia.",
+      ) +
+      (reg
+        ? " UNIR · TMP / TML GO Hub · <a href='https://github.com/bquelhas/brutemaps-data/tree/main/gtfs/unir'>brute maps</a> (CC BY 4.0)."
+        : "") +
       "</p><h3>" +
       t("What the dots mean", "O que representam os pontos") +
       "</h3><p>" +
@@ -1491,10 +1648,8 @@ worker.onerror = () =>
     true,
   );
 worker.postMessage({ region: reg });
-fetch(reg + ".m")
-  .then((r) =>
-    new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).json(),
-  )
+dataset([reg + ".m"])
+  .then((bytes) => unpack(bytes).json())
   .then((data) => {
     base(data, reg);
     if (info) {

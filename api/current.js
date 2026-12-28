@@ -1,6 +1,12 @@
 // Fixed upstream resources only. Never copy visitor headers, query strings or bodies.
 const assets = new Set([
   "network.json",
+  "0.r0",
+  "0.r1",
+  "0.r2",
+  "1.r0",
+  "1.r1",
+  "1.r2",
   "0.a",
   "0.s",
   "1.a",

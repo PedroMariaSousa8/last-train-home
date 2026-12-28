@@ -64,7 +64,33 @@
     {
       "source": "/current/1.s",
       "destination": "/api/current?asset=1.s"
+    },
+    {
+      "source": "/current/0.r0",
+      "destination": "/api/current?asset=0.r0"
+    },
+    {
+      "source": "/current/0.r1",
+      "destination": "/api/current?asset=0.r1"
+    },
+    {
+      "source": "/current/0.r2",
+      "destination": "/api/current?asset=0.r2"
+    },
+    {
+      "source": "/current/1.r0",
+      "destination": "/api/current?asset=1.r0"
+    },
+    {
+      "source": "/current/1.r1",
+      "destination": "/api/current?asset=1.r1"
+    },
+    {
+      "source": "/current/1.r2",
+      "destination": "/api/current?asset=1.r2"
     }
   ],
-  "regions": ["cdg1"]
+  "regions": [
+    "cdg1"
+  ]
 }

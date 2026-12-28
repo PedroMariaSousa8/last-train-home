@@ -8,5 +8,7 @@
   "mts": "https://mts.pt/imt/MTS-20240129.zip",
   "cp": "https://publico.cp.pt/gtfs/gtfs.zip",
   "stcp": "https://dadosabertos.cm-porto.pt/dataset/71490e40-9e19-11f1-84ed-6abdb6d5cf34/resource/cbf5d1b1-4b8d-408c-9429-39ce96d57bb2/download/gtfs_feed.zip",
-  "mdp": "https://dadosabertos.cm-porto.pt/dataset/713a680c-9e19-11f1-84ed-6abdb6d5cf34/resource/ed724df6-2dda-467c-a6d5-cb027426d82c/download/horarios_gtfs_mdp_07_09_2026.zip"
+  "mdp": "https://dadosabertos.cm-porto.pt/dataset/713a680c-9e19-11f1-84ed-6abdb6d5cf34/resource/ed724df6-2dda-467c-a6d5-cb027426d82c/download/horarios_gtfs_mdp_07_09_2026.zip",
+  "mobi": "https://drive.google.com/uc?export=download&id=13ucYiAJRtu-gXsLa02qKJrGOgDjbnUWX",
+  "unir": "https://raw.githubusercontent.com/bquelhas/brutemaps-data/main/gtfs/unir/unir.zip"
 }
