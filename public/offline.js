@@ -18,6 +18,7 @@ const files = new Set([
   "/mark.svg",
   "/network.json",
   "/github.svg",
+  "/apple-touch-icon.png",
   "/icon192.png",
   "/icon512.png",
   "/ibm-plex-sans-latin-400-normal.woff2",
