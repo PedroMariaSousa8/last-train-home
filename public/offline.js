@@ -3,6 +3,12 @@ const snapshot = "last-train-offline-v2";
 const files = new Set([
   "/",
   "/app.js",
+  "/statistics.js",
+  "/lisboa.html",
+  "/lisbon.html",
+  "/porto.html",
+  "/porto-en.html",
+  "/guides.css",
   "/dataset.js",
   "/streets.js",
   "/camera.js",

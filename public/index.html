@@ -6,11 +6,25 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <title>Last Train Home | Lisboa & Porto</title>
-    <meta
-      name="description"
-      content="Explore public transport after dark in Lisbon and Porto. Compare departure times, see last connections and test timetable changes."
-    />
+<title>Last Train Home | Last trains and buses in Lisbon and Porto</title>
+<meta name="description" content="Check which areas you can reach by train or bus after concerts in Lisbon and Porto. Compare departure times, last connections and timetable changes.">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<link rel="canonical" href="https://last-train-home-pt.vercel.app/">
+<meta name="google-site-verification" content="HHsNEl4xbZVLEgYhXZPlcIqKsXpqUAj5P5lp7wnHUB0">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Last Train Home">
+<meta property="og:title" content="Last Train Home | Last trains and buses in Lisbon and Porto">
+<meta property="og:description" content="Check which areas you can reach by train or bus after concerts in Lisbon and Porto. Compare departure times, last connections and timetable changes.">
+<meta property="og:url" content="https://last-train-home-pt.vercel.app/">
+<meta property="og:locale" content="en_GB">
+<meta property="og:image" content="https://last-train-home-pt.vercel.app/cover.png">
+<meta property="og:image:alt" content="Last Train Home · Lisboa e Porto">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Last Train Home | Last trains and buses in Lisbon and Porto">
+<meta name="twitter:description" content="Check which areas you can reach by train or bus after concerts in Lisbon and Porto. Compare departure times, last connections and timetable changes.">
+<meta name="twitter:image" content="https://last-train-home-pt.vercel.app/cover.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://last-train-home-pt.vercel.app/#site","name":"Last Train Home","url":"https://last-train-home-pt.vercel.app/","inLanguage":["en","pt-PT"]},{"@type":"WebPage","@id":"https://last-train-home-pt.vercel.app/#page","name":"Last Train Home | Last trains and buses in Lisbon and Porto","url":"https://last-train-home-pt.vercel.app/","description":"Check which areas you can reach by train or bus after concerts in Lisbon and Porto. Compare departure times, last connections and timetable changes.","inLanguage":"en","isPartOf":{"@id":"https://last-train-home-pt.vercel.app/#site"},"primaryImageOfPage":{"@type":"ImageObject","url":"https://last-train-home-pt.vercel.app/cover.png"},"mainEntity":{"@type":"WebApplication","name":"Last Train Home","url":"https://last-train-home-pt.vercel.app/","description":"Check which areas you can reach by train or bus after concerts in Lisbon and Porto. Compare departure times, last connections and timetable changes.","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}}]}</script>
+<script defer src="/statistics.js"></script>
     <meta name="theme-color" content="#fcfbf7" />
     <link rel="icon" href="/mark.svg" />
     <link rel="manifest" href="/app.webmanifest" />
@@ -20,15 +34,15 @@
     <script src="/leaflet.js"></script>
     <script type="module" src="/app.js"></script>
   </head>
-  <body>
+  <body data-auto-lang>
     <header>
-      <img src="mark.svg" alt="" width="31" height="31" /><strong
-        >Last Train Home</strong
+      <img src="mark.svg" alt="" width="31" height="31" /><h1>Last Train Home</h1
       ><select id="region" aria-label="Region">
         <option value="0">Lisboa</option>
         <option value="1">Porto</option></select
       ><button id="settings"></button>
     </header>
+    <noscript><p class="fallback">Enable JavaScript for the map or read the <a href="/lisbon.html">Lisbon</a> and <a href="/porto-en.html">Porto</a> night transport guides.</p></noscript>
     <main id="map" aria-label="Map"></main>
     <div id="tools">
       <button id="plus">+</button><button id="minus">−</button
@@ -73,6 +87,7 @@
         <section id="result" aria-live="polite"></section>
         <div id="journey"></div>
         <nav id="actions"></nav>
+        <nav class="guides" aria-label="Guides"><a href="/lisboa.html">Lisboa</a><a href="/porto.html">Porto</a><a href="/lisbon.html" lang="en">Lisbon</a><a href="/porto-en.html" lang="en">Porto (EN)</a></nav>
         <div class="foot">
           <button id="status"></button
           ><a
@@ -83,6 +98,10 @@
         </div>
       </div>
     </aside>
+    <section id="stats-choice" aria-labelledby="stats-caption" hidden data-nosnippet>
+  <strong id="stats-caption"></strong><p></p>
+  <div><a></a><button type="button" data-no></button><button type="button" data-yes></button></div>
+</section>
     <div id="toast" role="status"></div>
     <dialog id="dialog" aria-labelledby="modalHeading">
       <div id="dhead">

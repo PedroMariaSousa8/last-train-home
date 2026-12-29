@@ -364,8 +364,8 @@ function privacyChoices() {
     privacyTitle,
     "<p>" +
       t(
-        "Search and journey calculations stay in this tab. The host receives technical requests, including your IP address and the selected region. We use no advertising or analytics trackers.",
-        "As pesquisas e os cálculos de percursos ficam neste separador. O alojamento recebe pedidos técnicos, incluindo o endereço IP e a região escolhida. Não usamos rastreadores de publicidade ou de análise.",
+        "Search and journey calculations stay in this tab. The host receives technical requests, including your IP address and the selected region. Google Analytics is optional. Manage it under Cookies in the map panel.",
+        "As pesquisas e os cálculos de percursos ficam neste separador. O alojamento recebe pedidos técnicos, incluindo o endereço IP e a região escolhida. O Google Analytics é opcional. Pode alterar a escolha em Cookies no painel do mapa.",
       ) +
       "</p>" +
       policyLink +
@@ -1512,6 +1512,7 @@ for (let [k, fn] of Object.entries({
   share: exportMenu,
 })) {
   const b = document.createElement("button");
+  b.id = "tool_" + k;
   b.innerHTML = icon(k) + names[k] + icon("right");
   b.onclick = () => {
     if (summary) fn();
@@ -1540,6 +1541,11 @@ function handle({ data: d }) {
             ),
           ),
     };
+    // Guide links carry only a catalogue index, never journey coordinates.
+    const venue = param.get("venue");
+    const start = !param.has("s") && /^[0-9]$/.test(venue)
+      ? venueOrigin(venues[reg][Number(venue)], info.c) : null;
+    if (start) opt.origin = start;
     opt.day = info.dates.indexOf(
       supplied ? param.get("date") : now().slice(0, 10).replaceAll("-", ""),
     );
@@ -1565,7 +1571,7 @@ function handle({ data: d }) {
     setTime(
       supplied ? Math.min(100800, Math.max(0, +param.get("t") || 0)) : time,
     );
-    if (supplied) {
+    if (supplied || start) {
       fit();
       history.replaceState(
         null,
