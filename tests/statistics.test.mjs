@@ -47,3 +47,15 @@ test('One tag, clean URLs, known events only and revocation',()=>{
   click('venues')
   assert.equal(dataLayer.filter(x=>x[0]==='event').length,1)
 })
+
+test('The map and all linked guides expose cookie preferences',()=>{
+  const urls=[...readFileSync('public/sitemap.xml','utf8').matchAll(/<loc>(.*?)<\/loc>/g)]
+  assert.equal(urls.length,5)
+  for(const [,url] of urls){
+    const path=new URL(url).pathname
+    const html=readFileSync('public'+(path==='/'?'/index.html':path),'utf8')
+    assert.match(html,/data-stats aria-controls="stats-choice"/)
+    assert.match(html,/id="stats-choice"/)
+    assert(html.includes('rel="canonical" href="'+url+'"'))
+  }
+})
